@@ -239,6 +239,43 @@ files = [
 typing-extensions = ">=4.14.1"
 
 [[package]]
+name = "python-dotenv"
+version = "1.2.2"
+description = "Read key-value pairs from a .env file and set them as environment variables"
+optional = false
+python-versions = ">=3.10"
+groups = ["main"]
+files = [
+    {file = "python_dotenv-1.2.2-py3-none-any.whl", hash = "sha256:1d8214789a24de455a8b8bd8ae6fe3c6b69a5e3d64aa8a8e5d68e694bbcb285a"},
+    {file = "python_dotenv-1.2.2.tar.gz", hash = "sha256:2c371a91fbd7ba082c2c1dc1f8bf89ca22564a087c2c287cd9b662adde799cf3"},
+]
+
+[package.extras]
+cli = ["click (>=5.0)"]
+
+[[package]]
+name = "pythonQEPest"
+version = "1.4.0"
+description = "Java QEPest in Python"
+optional = false
+python-versions = ">=3.12,<3.15"
+groups = ["main"]
+files = [
+    {file = "pythonqepest-1.4.0-py3-none-any.whl", hash = "sha256:9eb8e45004410a06fdaea1e0d68a1f21c7a94dda1c377dd06ea59d322a7b61c7"},
+]
+
+[package.dependencies]
+pydantic = "2.12.5"
+python-dotenv = ">=1.2.1,<2.0.0"
+
+[package.extras]
+gui = ["pyperclip (>=1.11.0,<2.0.0)"]
+
+[package.source]
+type = "file"
+url = "pythonqepest-1.4.0-py3-none-any.whl"
+
+[[package]]
 name = "starlette"
 version = "0.52.1"
 description = "The little ASGI library that shines."
@@ -286,5 +323,5 @@ typing-extensions = ">=4.12.0"
 
 [metadata]
 lock-version = "2.1"
-python-versions = ">=3.12"
-content-hash = "ae45cdadc5cf841036ccf65c0b2fc43a2764c9933dc4a6de25446287832a0ace"
+python-versions = ">=3.12,<3.15"
+content-hash = "b98038667230025dbb5bc1eda304241ca46e73f951a36c12aff03ccf1cf951c0"
