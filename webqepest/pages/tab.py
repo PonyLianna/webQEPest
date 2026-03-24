@@ -1,6 +1,9 @@
 from abc import ABC, abstractmethod
+from datetime import datetime
 
 from nicegui import ui
+
+from webqepest.javascript.js_storage import JSStorage
 
 
 class Tab(ABC):
@@ -9,6 +12,7 @@ class Tab(ABC):
         self.tab = None
         self.results_container = None
         self.results = {}
+        self.js_storage = JSStorage()
 
     @abstractmethod
     def render(self):
@@ -22,15 +26,14 @@ class Tab(ABC):
         with ui.tab_panel(self.tab if self.tab else self.name):
             self.render()
 
-
     def render_results(self):
         if not self.results:
             return
 
         if self.results_container is None:
             self.results_container = ui.card().classes('w-full max-w-4xl mx-auto mt-6')
-            with self.results_container:
-                ui.button(text="Clear results", on_click=self.clear_results)
+        else:
+            self.results_container.clear()
 
         with self.results_container:
             ui.label('Results').classes('text-lg font-bold mb-2')
@@ -40,14 +43,33 @@ class Tab(ABC):
                 self._render_result_card('Fungicide', self.results.get('qe_fung', 0), '#dbeafe', '#2563eb')
                 self._render_result_card('Insecticide', self.results.get('qe_insect', 0), '#fef3c7', '#d97706')
 
+            with ui.row().classes('w-full justify-center gap-3 mt-4'):
+                ui.button('Save to history', on_click=self.save_current_result)
+                ui.button('Clear results', on_click=self.clear_results, color='secondary')
+
     def _render_result_card(self, label: str, value: float, bg_color: str, text_color: str):
-        with ui.card().classes(f'p-6 text-center').style(f'background-color: {bg_color}'):
+        with ui.card().classes('p-6 text-center').style(f'background-color: {bg_color}'):
             ui.label(label).classes('text-sm text-gray-600 mb-1')
             ui.label(f'{value:.3f}').classes('text-2xl font-bold').style(f'color: {text_color}')
 
     def set_results(self, results: dict):
         self.results = results
         self.render_results()
+
+    def build_history_record(self) -> dict:
+        return {
+            'type': self.name.lower(),
+            'name': f'{self.name} calculation',
+            'result': self.results,
+            'timestamp': datetime.now().isoformat(timespec='seconds'),
+        }
+
+    def save_current_result(self):
+        if not self.results:
+            ui.notify('No results to save', type='warning')
+            return
+        self.js_storage.save_record(self.build_history_record())
+        ui.notify('Saved to browser history', type='positive')
 
     def clear_results(self):
         self.results = {}

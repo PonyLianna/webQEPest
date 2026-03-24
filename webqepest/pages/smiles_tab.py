@@ -13,18 +13,18 @@ class SmilesTab(Tab):
     def render(self):
         with ui.card().classes('w-full max-w-4xl mx-auto'):
             self.input_ref = ui.input(
-                placeholder="Enter SMILES (e.g., CC(=O)Oc1ccccc1C(=O)O)"
+                placeholder='Enter SMILES (e.g., CC(=O)Oc1ccccc1C(=O)O)'
             ).props('clearable').classes('w-full')
 
             with ui.row().classes('w-full justify-center items-center gap-2 flex-wrap'):
-                for r in constants:
+                for preset in constants:
                     ui.button(
-                        text=r['text'],
-                        on_click=lambda v=r["value"]: self.input_ref.set_value(v)
+                        text=preset['text'],
+                        on_click=lambda value=preset['value']: self.input_ref.set_value(value)
                     )
 
             ui.button(
-                text="Calculate from SMILES",
+                text='Calculate from SMILES',
                 on_click=self._on_calculate
             ).classes('self-center mt-6')
 
@@ -46,3 +46,8 @@ class SmilesTab(Tab):
             })
         except Exception as e:
             ui.notify(f'Error: {str(e)}', type='negative')
+
+    def build_history_record(self) -> dict:
+        record = super().build_history_record()
+        record['smiles'] = self.input_ref.value or ''
+        return record

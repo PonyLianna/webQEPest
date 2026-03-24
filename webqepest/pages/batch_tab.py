@@ -1,6 +1,7 @@
+import json
+
 from nicegui import ui
 from pythonQEPest import QEPest, QEPestInput
-import json
 
 from webqepest.pages.tab import Tab
 
@@ -17,7 +18,7 @@ class BatchTab(Tab):
             ).classes('w-full')
 
             ui.button(
-                text="Calculate Batch (SMILES)",
+                text='Calculate Batch (SMILES)',
                 on_click=self._on_calculate
             ).classes('self-center')
 
@@ -34,7 +35,6 @@ class BatchTab(Tab):
             for item in data:
                 smiles = item.get('smiles')
                 name = item.get('name', '')
-
                 if not smiles:
                     continue
 
@@ -42,34 +42,44 @@ class BatchTab(Tab):
                 result = qepest.compute_params(qepest_input)
 
                 results.append({
-                    'name': name or smiles,
+                    'name': name or smiles[:30] + '...' if len(smiles) > 30 else smiles,
                     'smiles': smiles,
-                    'qe_herb': result.data.qe_herb,
-                    'qe_fung': result.data.qe_fung,
-                    'qe_insect': result.data.qe_insect,
+                    'qe_herb': f"{result.data.qe_herb:.3f}",
+                    'qe_fung': f"{result.data.qe_fung:.3f}",
+                    'qe_insect': f"{result.data.qe_insect:.3f}",
+                })
+
+                self.js_storage.save_record({
+                    'type': 'batch',
+                    'name': name or 'Batch calculation',
+                    'smiles': smiles,
+                    'result': {
+                        'qe_herb': result.data.qe_herb,
+                        'qe_fung': result.data.qe_fung,
+                        'qe_insect': result.data.qe_insect,
+                    },
                 })
 
             self._render_batch_results(results)
-
         except json.JSONDecodeError:
             ui.notify('Invalid JSON format', type='negative')
         except Exception as e:
             ui.notify(f'Error: {str(e)}', type='negative')
 
     def _render_batch_results(self, results: list):
-        if self.results_container is None:
-            self.results_container = ui.card().classes('w-full max-w-4xl mx-auto mt-6')
+        if self.results_container:
+            self.results_container.delete()
 
+        self.results_container = ui.card().classes('w-full max-w-4xl mx-auto mt-6')
         with self.results_container:
             ui.label(f'Batch Results ({len(results)} items)').classes('text-lg font-bold mb-4')
-
-            with ui.table(
+            ui.table(
                 columns=[
                     {'name': 'name', 'label': 'Name', 'field': 'name', 'align': 'left'},
+                    {'name': 'smiles', 'label': 'SMILES', 'field': 'smiles', 'align': 'left'},
                     {'name': 'qe_herb', 'label': 'Herbicide', 'field': 'qe_herb', 'align': 'center'},
                     {'name': 'qe_fung', 'label': 'Fungicide', 'field': 'qe_fung', 'align': 'center'},
                     {'name': 'qe_insect', 'label': 'Insecticide', 'field': 'qe_insect', 'align': 'center'},
                 ],
                 rows=results,
-            ).classes('w-full'):
-                pass
+            ).classes('w-full')

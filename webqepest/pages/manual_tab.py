@@ -20,7 +20,7 @@ class ManualTab(Tab):
                 self.fields['aromatic_rings'] = ui.number(label='Aromatic Rings')
 
             ui.button(
-                text="Calculate",
+                text='Calculate',
                 on_click=self._on_calculate
             ).classes('self-center')
 
@@ -28,7 +28,7 @@ class ManualTab(Tab):
         try:
             qepest = QEPest()
             qepest_input = QEPestInput(
-                name='',
+                name='manual',
                 mol_weight=self.fields['mol_weight'].value or 0,
                 log_p=self.fields['log_p'].value or 0,
                 hbond_acceptors=self.fields['hbond_acceptors'].value or 0,
@@ -45,3 +45,8 @@ class ManualTab(Tab):
             })
         except Exception as e:
             ui.notify(f'Error: {str(e)}', type='negative')
+
+    def build_history_record(self) -> dict:
+        record = super().build_history_record()
+        record['descriptors'] = {key: field.value or 0 for key, field in self.fields.items()}
+        return record
