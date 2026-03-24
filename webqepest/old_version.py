@@ -1,15 +1,14 @@
+from typing import Optional
+
 import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
-from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from starlette.requests import Request
-from pydantic import BaseModel
-from typing import Optional
-from pythonQEPest import QEPest, QEPestInput
 # from pythonQEPest.providers import JSONConfigProvider
-from nicegui import app, ui
-
+from nicegui import ui
+from pydantic import BaseModel
+from pythonQEPest import QEPest, QEPestInput
+from starlette.requests import Request
 
 app = FastAPI(
     title="WebQEPest",
@@ -73,6 +72,7 @@ def api_info():
 def root(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
 
+
 @app.get("/test", response_class=HTMLResponse)
 def test(request: Request):
     with ui.tabs().classes('w-full') as tabs:
@@ -85,6 +85,7 @@ def test(request: Request):
             ui.label('Second tab')
 
     ui.run()
+
 
 # @app.get("/ui", response_class=HTMLResponse)
 # def ui(request: Request):
@@ -100,7 +101,7 @@ def health():
 def calculate(request: QEPestRequest):
     qepest = QEPest()
     qepest.initialise_config()
-    
+
     smiles = request.smiles
     if smiles:
         pass
@@ -116,7 +117,7 @@ def calculate(request: QEPestRequest):
             "aromatic_rings": request.aromatic_rings,
         }
         name = request.name
-    
+
     result = qepest.compute_params(QEPestInput(
         name=name,
         mol_weight=desc["mol_weight"],
@@ -126,7 +127,7 @@ def calculate(request: QEPestRequest):
         rotatable_bonds=desc["rotatable_bonds"],
         aromatic_rings=desc["aromatic_rings"],
     ))
-    
+
     return QEPestResponse(
         name=result.name,
         smiles=smiles,
@@ -158,7 +159,7 @@ def calculate_batch(requests: list[QEPestRequest]):
                 "aromatic_rings": req.aromatic_rings,
             }
             name = req.name
-        
+
         result = qepest.compute_params(QEPestInput(
             name=name,
             mol_weight=desc["mol_weight"],

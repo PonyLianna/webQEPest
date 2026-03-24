@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 import uvicorn
 from fastapi import FastAPI
-
-from nicegui import app, ui
-from pythonQEPest import QEPest
+from nicegui import ui
 
 from webqepest.config.registry import get_registry
 
 fastapi_app = FastAPI()
+
 
 @ui.page('/')
 def show():
