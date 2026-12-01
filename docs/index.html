@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebQEPest — Quantitative Estimation of Pesticide-likeness</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://unpkg.com/@rdkit/rdkit@2026.9.3/dist/RDKit_minimal.js" defer></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-block">
+        <h1>WebQEPest</h1>
+        <p>Calculate herbicidal (QEH), fungicidal (QEF), and insecticidal (QEI) likeness — 100% client-side in your browser.</p>
+      </div>
+      <div class="header-controls">
+        <span id="rdkit-status" class="status-pill">Loading RDKit.js…</span>
+        <button id="theme-toggle" class="btn btn-secondary" type="button" aria-label="Toggle theme">Dark mode</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="smiles" role="tab" aria-selected="true">SMILES</button>
+      <button class="tab-btn" data-tab="manual" role="tab" aria-selected="false">Manual</button>
+      <button class="tab-btn" data-tab="batch" role="tab" aria-selected="false">Batch</button>
+      <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">History</button>
+    </nav>
+
+    <!-- SMILES TAB -->
+    <section id="panel-smiles" class="tab-panel active" role="tabpanel">
+      <div class="card">
+        <div class="field">
+          <label for="smiles-input">SMILES string</label>
+          <input id="smiles-input" type="text" placeholder="Enter SMILES (e.g., CC(=O)Oc1ccccc1C(=O)O)" />
+        </div>
+        <div id="smiles-presets" class="presets"></div>
+        <div class="actions-row center">
+          <button id="smiles-calc-btn" class="btn btn-primary" type="button">Calculate from SMILES</button>
+        </div>
+      </div>
+
+      <div id="smiles-results" class="card hidden">
+        <h2>Results</h2>
+        <div class="smiles-meta">
+          <div id="smiles-svg" class="mol-svg-box"></div>
+          <div id="smiles-descriptors" class="desc-chips"></div>
+        </div>
+        <div id="smiles-scores" class="scores-grid"></div>
+        <div class="actions-row center">
+          <button id="smiles-copy-btn" class="btn btn-secondary" type="button">Copy result</button>
+          <button id="smiles-save-btn" class="btn btn-primary" type="button">Save to history</button>
+          <button id="smiles-clear-btn" class="btn btn-secondary" type="button">Clear results</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MANUAL TAB -->
+    <section id="panel-manual" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="field" style="margin-bottom: 14px;">
+          <label for="manual-name">Molecule Name (optional)</label>
+          <input id="manual-name" type="text" placeholder="e.g., mol1" />
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="m-mw">Molecular Weight (MW)</label>
+            <input id="m-mw" type="number" step="any" placeholder="240.2127" />
+          </div>
+          <div class="field">
+            <label for="m-logp">LogP</label>
+            <input id="m-logp" type="number" step="any" placeholder="3.2392" />
+          </div>
+          <div class="field">
+            <label for="m-hba">H-Bond Acceptors (HBA)</label>
+            <input id="m-hba" type="number" step="1" placeholder="5" />
+          </div>
+          <div class="field">
+            <label for="m-hbd">H-Bond Donors (HBD)</label>
+            <input id="m-hbd" type="number" step="1" placeholder="1" />
+          </div>
+          <div class="field">
+            <label for="m-rb">Rotatable Bonds (RB)</label>
+            <input id="m-rb" type="number" step="1" placeholder="4" />
+          </div>
+          <div class="field">
+            <label for="m-arr">Aromatic Rings (arR)</label>
+            <input id="m-arr" type="number" step="1" placeholder="1" />
+          </div>
+        </div>
+        <div class="actions-row center">
+          <button id="manual-example-btn" class="btn btn-secondary" type="button">Fill example</button>
+          <button id="manual-calc-btn" class="btn btn-primary" type="button">Calculate</button>
+        </div>
+      </div>
+
+      <div id="manual-results" class="card hidden">
+        <h2>Results</h2>
+        <div id="manual-scores" class="scores-grid"></div>
+        <div class="actions-row center">
+          <button id="manual-copy-btn" class="btn btn-secondary" type="button">Copy result</button>
+          <button id="manual-save-btn" class="btn btn-primary" type="button">Save to history</button>
+          <button id="manual-clear-btn" class="btn btn-secondary" type="button">Clear results</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BATCH TAB -->
+    <section id="panel-batch" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="field">
+          <label for="batch-input">Batch input — JSON array (<code>[{"smiles","name"}]</code>), one SMILES per line, or 7-column TSV/CSV descriptors</label>
+          <textarea id="batch-input" placeholder='[
+  {"smiles": "CC(=O)Oc1ccccc1C(=O)O", "name": "Aspirin"},
+  {"smiles": "CN1C=NC2=C1C(=O)N(C(=O)N2C)C", "name": "Caffeine"}
+]'></textarea>
+        </div>
+        <div class="actions-row between">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <label class="btn btn-secondary" for="batch-file" style="margin:0;">Upload .json / .txt / .csv</label>
+            <input id="batch-file" type="file" accept=".json,.txt,.csv,.tsv,.smi" class="hidden" />
+            <button id="batch-example-btn" class="btn btn-secondary" type="button">Load example</button>
+          </div>
+          <button id="batch-calc-btn" class="btn btn-primary" type="button">Calculate Batch</button>
+        </div>
+      </div>
+
+      <div id="batch-results" class="card hidden">
+        <div class="actions-row between" style="margin-top:0; margin-bottom:12px;">
+          <h2 id="batch-title" style="margin:0;">Batch Results</h2>
+          <div style="display:flex; gap:8px;">
+            <button id="batch-export-csv" class="btn btn-secondary" type="button">Export CSV</button>
+            <button id="batch-export-json" class="btn btn-secondary" type="button">Export JSON</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Input</th>
+                <th class="num">Herbicide (QEH)</th>
+                <th class="num">Fungicide (QEF)</th>
+                <th class="num">Insecticide (QEI)</th>
+              </tr>
+            </thead>
+            <tbody id="batch-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY TAB -->
+    <section id="panel-history" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="actions-row between" style="margin-top:0;">
+          <h2 style="margin:0;">Browser history</h2>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="history-refresh" class="btn btn-secondary" type="button">Refresh</button>
+            <button id="history-export" class="btn btn-secondary" type="button">Export JSON</button>
+            <button id="history-clear" class="btn btn-secondary" type="button">Clear history</button>
+          </div>
+        </div>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+
+    <footer>
+      Based on <a href="https://jcheminf.biomedcentral.com/articles/10.1186/s13321-014-0042-6" target="_blank" rel="noopener">Avram et al., J. Cheminform. (2014)</a>
+      · Powered by <a href="https://github.com/PonyLianna/pythonQEPest" target="_blank" rel="noopener">pythonQEPest</a> &amp; RDKit.js (WASM)
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
