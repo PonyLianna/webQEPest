@@ -1,7 +1,6 @@
 .venv/
 .idea/
 .nicegui/
-.jepa.sqlite
 __pycache__/
 *.pyc
 *.pyo

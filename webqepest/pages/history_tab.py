@@ -45,8 +45,12 @@ class HistoryTab(Tab):
                         ui.label(item['smiles']).classes('text-xs text-gray-600 break-all')
                     if item.get('timestamp'):
                         ui.label(item['timestamp']).classes('text-xs text-gray-500')
-                ui.button('Delete', on_click=lambda _=None, i=index, ts=item['timestamp']: self.delete_item(ts),
-                          color='secondary').props('flat')
+                timestamp = item.get('timestamp', '')
+                ui.button(
+                    'Delete',
+                    on_click=lambda _=None, ts=timestamp: self.delete_item(ts),
+                    color='secondary',
+                ).props('flat')
 
             with ui.row().classes('w-full gap-4 mt-3'):
                 self._render_result_card('Herbicide', float(result.get('qe_herb', 0)), '#dcfce7', '#16a34a')

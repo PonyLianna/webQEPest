@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
+import json
 
 from nicegui import ui
 
@@ -44,6 +45,7 @@ class Tab(ABC):
                 self._render_result_card('Insecticide', self.results.get('qe_insect', 0), '#fef3c7', '#d97706')
 
             with ui.row().classes('w-full justify-center gap-3 mt-4'):
+                ui.button('Copy result', on_click=self.copy_current_result, color='secondary')
                 ui.button('Save to history', on_click=self.save_current_result)
                 ui.button('Clear results', on_click=self.clear_results, color='secondary')
 
@@ -63,6 +65,25 @@ class Tab(ABC):
             'result': self.results,
             'timestamp': datetime.now().isoformat(timespec='seconds'),
         }
+
+    def copy_current_result(self):
+        if not self.results:
+            ui.notify('No results to copy', type='warning')
+            return
+        record = self.build_history_record()
+        label = (
+            f"{record['name']} ({record['smiles']})"
+            if record.get('smiles')
+            else record['name']
+        )
+        text = (
+            "Name\tQEH\tQEF\tQEI\n"
+            f"{label}\t{float(self.results.get('qe_herb', 0)):.4f}\t"
+            f"{float(self.results.get('qe_fung', 0)):.4f}\t"
+            f"{float(self.results.get('qe_insect', 0)):.4f}"
+        )
+        ui.run_javascript(f"navigator.clipboard.writeText({json.dumps(text)});")
+        ui.notify('Result copied to clipboard', type='positive')
 
     def save_current_result(self):
         if not self.results:

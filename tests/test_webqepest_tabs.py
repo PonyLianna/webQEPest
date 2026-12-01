@@ -74,6 +74,21 @@ class TestSmilesTab:
             tab._on_calculate()
         mock_notify.assert_called_once()
 
+    def test_copy_current_result_copies_tsv_to_clipboard(self):
+        tab = SmilesTab()
+        tab.input_ref = SimpleNamespace(value="CC(=O)Oc1ccccc1C(=O)O")
+        tab.results = {"qe_herb": 0.6225, "qe_fung": 0.5928, "qe_insect": 0.4456}
+        with (
+            patch("webqepest.pages.tab.ui.run_javascript") as mock_js,
+            patch("webqepest.pages.tab.ui.notify") as mock_notify,
+        ):
+            tab.copy_current_result()
+        mock_js.assert_called_once()
+        js_arg = mock_js.call_args[0][0]
+        assert "navigator.clipboard.writeText" in js_arg
+        assert "0.6225" in js_arg
+        mock_notify.assert_called_once_with("Result copied to clipboard", type="positive")
+
 
 class TestBatchTab:
     def test_display_name_preserves_explicit_name_for_short_smiles(self):
