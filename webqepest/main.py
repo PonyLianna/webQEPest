@@ -1,87 +1,46 @@
+#!/usr/bin/env python3
+import os
+import secrets
+
+import uvicorn
 from fastapi import FastAPI
-from pydantic import BaseModel
-from pythonQEPest import QEPest, QEPestInput
+from nicegui import ui
 
-app = FastAPI(
-    title="WebQEPest",
-    description="Calculate pesticide scores for molecules",
-    version="2.0.0"
-)
+from webqepest.config.registry import get_registry
+
+fastapi_app = FastAPI()
 
 
-class QEPestRequest(BaseModel):
-    name: str = ""
-    mol_weight: float = 0.0
-    log_p: float = 0.0
-    hbond_acceptors: int = 0
-    hbond_donors: int = 0
-    rotatable_bonds: int = 0
-    aromatic_rings: int = 0
+@ui.page("/")
+def show():
+    with ui.column().classes("items-center w-full gap-6"):
+        ui.markdown("""
+        ## WebQEPest
+
+        Calculate pesticide properties for molecules
+        """)
+
+        instances = [cls() for cls in get_registry()]
+
+        with ui.tabs().classes("w-full max-w-5xl mx-auto justify-center") as tabs:
+            for tab in instances:
+                tab.create_tab()
+
+        with ui.tab_panels(tabs, value=instances[0].tab).classes(
+            "w-full max-w-5xl mx-auto"
+        ):
+            for page in instances:
+                page.create_panel(tabs)
 
 
-class QEPestResponse(BaseModel):
-    name: str
-    qe_herb: float
-    qe_fung: float
-    qe_insect: float
+storage_secret = os.getenv("WEBQEPEST_STORAGE_SECRET") or secrets.token_urlsafe(32)
+ui.run_with(fastapi_app, storage_secret=storage_secret)
 
-
-@app.get("/")
-def root():
-    return {"message": "QEPest API", "version": "2.0.0", "docs": "/docs"}
-
-
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-
-@app.post("/calculate", response_model=QEPestResponse)
-def calculate(request: QEPestRequest):
-    qepest = QEPest()
-    qepest.initialize_coefficients()
-    qepest.initialize_normalisers()
-
-    result = qepest.compute_params(QEPestInput(
-        name=request.name,
-        mol_weight=request.mol_weight,
-        log_p=request.log_p,
-        hbond_acceptors=request.hbond_acceptors,
-        hbond_donors=request.hbond_donors,
-        rotatable_bonds=request.rotatable_bonds,
-        aromatic_rings=request.aromatic_rings,
-    ))
-
-    return QEPestResponse(
-        name=result.name,
-        qe_herb=result.data.qe_herb,
-        qe_fung=result.data.qe_fung,
-        qe_insect=result.data.qe_insect,
+if __name__ == "__main__":
+    uvicorn.run(
+        "webqepest.main:fastapi_app",
+        host="127.0.0.1",
+        port=8001,
+        log_level="info",
+        reload=True,
     )
-
-
-@app.post("/batch", response_model=list[QEPestResponse])
-def calculate_batch(requests: list[QEPestRequest]):
-    qepest = QEPest()
-    qepest.initialize_coefficients()
-    qepest.initialize_normalisers()
-
-    results = []
-    for req in requests:
-        result = qepest.compute_params(QEPestInput(
-            name=req.name,
-            mol_weight=req.mol_weight,
-            log_p=req.log_p,
-            hbond_acceptors=req.hbond_acceptors,
-            hbond_donors=req.hbond_donors,
-            rotatable_bonds=req.rotatable_bonds,
-            aromatic_rings=req.aromatic_rings,
-        ))
-        results.append(QEPestResponse(
-            name=result.name,
-            qe_herb=result.data.qe_herb,
-            qe_fung=result.data.qe_fung,
-            qe_insect=result.data.qe_insect,
-        ))
-
-    return results
